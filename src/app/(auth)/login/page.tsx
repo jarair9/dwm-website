@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { LoginForm } from "@/components/login-form";
 
 export default function LoginPage() {
@@ -14,6 +15,16 @@ export default function LoginPage() {
       <Suspense fallback={<div className="mt-8 space-y-5">Loading...</div>}>
         <LoginForm />
       </Suspense>
+
+      <p className="mt-6 text-center text-sm text-muted-foreground">
+        Don&apos;t have an account?{" "}
+        <Link
+          href="/register"
+          className="font-medium text-foreground underline underline-offset-4 hover:text-muted-foreground"
+        >
+          Create one
+        </Link>
+      </p>
 
 
     </div>
