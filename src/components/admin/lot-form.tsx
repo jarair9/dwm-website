@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NumberInput } from "@/components/ui/number-input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -16,15 +17,16 @@ import {
 } from "@/components/ui/select";
 import { toast } from "sonner";
 import { deleteStorageFiles } from "@/lib/storage";
-import {
-  validateImageFile,
-  validateVideoFile,
-} from "@/lib/utils";
+import { CategorySelect } from "@/components/admin/category-select";
+import { useCategories } from "@/hooks/use-categories";
+import { validateImageFile, validateVideoFile } from "@/lib/utils";
 
 interface Category {
   id: string;
   name: string;
   slug: string;
+  parent_id: string | null;
+  type: string;
 }
 
 interface Lot {
@@ -84,6 +86,8 @@ export function LotForm({ lot, categories }: LotFormProps) {
   const [description, setDescription] = useState(lot?.description || "");
   const [startingBid, setStartingBid] = useState(lot?.starting_bid || 100);
   const [bidIncrement, setBidIncrement] = useState(lot?.bid_increment || 10);
+  // (startingBid/bidIncrement are edited via <NumberInput>, which only pushes
+  // valid parsed numbers up — no stuck zeros while typing)
   const [startTime, setStartTime] = useState(toLocalDatetime(lot?.start_time));
   const [endTime, setEndTime] = useState(toLocalDatetime(lot?.end_time));
   const [status, setStatus] = useState(lot?.status || "draft");
@@ -94,6 +98,10 @@ export function LotForm({ lot, categories }: LotFormProps) {
   const [loading, setLoading] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
   const [uploadingVideo, setUploadingVideo] = useState(false);
+
+  // Server-rendered list first, then refreshed on mount / tab focus so newly
+  // created categories and subcategories appear without a reload.
+  const allCategories = useCategories(categories);
 
   const now = useMemo(() => new Date(), []);
   const originalStatus = lot?.status || "draft";
@@ -362,24 +370,12 @@ export function LotForm({ lot, categories }: LotFormProps) {
             />
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="category">Category</Label>
-            <Select
-              value={categoryId}
-              onValueChange={(v) => setCategoryId(v || "")}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="Select category" />
-              </SelectTrigger>
-              <SelectContent>
-                {categories.map((cat) => (
-                  <SelectItem key={cat.id} value={cat.id}>
-                    {cat.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+          <CategorySelect
+            categories={allCategories}
+            value={categoryId}
+            onChange={setCategoryId}
+            label="Category"
+          />
 
           <div className="space-y-2">
             <Label>Images {status === "live" && <span className="text-red-500">*</span>}</Label>
@@ -458,11 +454,10 @@ export function LotForm({ lot, categories }: LotFormProps) {
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="startingBid">Starting Bid ($)</Label>
-              <Input
+              <NumberInput
                 id="startingBid"
-                type="number"
                 value={startingBid}
-                onChange={(e) => setStartingBid(Number(e.target.value))}
+                onValueChange={setStartingBid}
                 min={1}
                 max={10000000}
                 required
@@ -473,11 +468,10 @@ export function LotForm({ lot, categories }: LotFormProps) {
             </div>
             <div className="space-y-2">
               <Label htmlFor="bidIncrement">Bid Increment ($)</Label>
-              <Input
+              <NumberInput
                 id="bidIncrement"
-                type="number"
                 value={bidIncrement}
-                onChange={(e) => setBidIncrement(Number(e.target.value))}
+                onValueChange={setBidIncrement}
                 min={1}
                 max={1000000}
                 required

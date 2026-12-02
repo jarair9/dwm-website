@@ -10,14 +10,16 @@ import { createClient } from "@/lib/supabase/server";
  */
 export async function GET(request: NextRequest) {
   // Vercel Cron sends `Authorization: Bearer ${CRON_SECRET}` when the env var
-  // is configured. If no secret is set (e.g. local dev), only allow requests
-  // that carry Vercel's own cron header.
+  // is configured. If no secret is set, only allow the Vercel cron header in
+  // non-production (fail closed in production so a spoofed header cannot
+  // trigger work).
   const cronSecret = process.env.CRON_SECRET;
   const authHeader = request.headers.get("authorization");
 
   const authorized = cronSecret
     ? authHeader === `Bearer ${cronSecret}`
-    : request.headers.has("x-vercel-cron");
+    : process.env.NODE_ENV !== "production" &&
+      request.headers.has("x-vercel-cron");
 
   if (!authorized) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -68,7 +70,8 @@ async function closeExpired() {
     }
 
     return NextResponse.json({ ok: true, closed: closedCount || 0 });
-  } catch {
+  } catch (error) {
+    console.error("close-expired failed:", error);
     return NextResponse.json(
       { error: "Internal server error" },
       { status: 500 }

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { categoryVertical } from "@/lib/utils";
 
 interface Category {
   name: string;
@@ -39,11 +40,9 @@ export function Categories({ categories }: CategoriesProps) {
                 <Link
                   key={category.slug}
                   href={
-                    category.type === "mineral"
-                      ? "/minerals"
-                      : category.type === "gemstone"
-                        ? "/gemstones"
-                        : "/minerals"
+                    categoryVertical(category.type) === "gemstone"
+                      ? "/gemstones"
+                      : "/minerals"
                   }
                   className="group flex flex-col items-center"
                 >

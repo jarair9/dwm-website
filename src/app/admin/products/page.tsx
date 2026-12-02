@@ -2,6 +2,7 @@ import { Metadata } from "next";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { AdminProductFilters } from "@/components/admin/admin-product-filters";
+import { categoryVertical } from "@/lib/utils";
 
 export const metadata: Metadata = {
   title: "Products | Admin",
@@ -22,11 +23,12 @@ export default async function AdminProductsPage() {
     .select("id, name, type, parent_id")
     .order("name");
 
-  // Filter to mineral/gemstone only on server (categories with no category also shown)
+  // Keep products in a mineral/gemstone vertical (or uncategorised). Unknown
+  // legacy/plural type values are normalised instead of dropped.
   const products =
     lots?.filter((lot) => {
       const type = lot.categories?.type;
-      return !type || type === "mineral" || type === "gemstone";
+      return !type || categoryVertical(type) !== null;
     }) || [];
 
   return (

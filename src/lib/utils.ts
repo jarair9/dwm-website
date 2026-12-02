@@ -54,3 +54,25 @@ export function validateVideoFile(file: File): string | null {
   }
   return null;
 }
+
+/**
+ * Normalize a category `type` to its singular form.
+ *
+ * The DB enum (`vertical_type`) stores plural values ("minerals",
+ * "gemstones") but most of the app compares against singular ones
+ * ("mineral", "gemstone"). Older rows may carry either. Accept both.
+ */
+export function categoryVertical(
+  type: string | null | undefined
+): "mineral" | "gemstone" | null {
+  switch (type?.toLowerCase().trim()) {
+    case "minerals":
+    case "mineral":
+      return "mineral";
+    case "gemstones":
+    case "gemstone":
+      return "gemstone";
+    default:
+      return null;
+  }
+}

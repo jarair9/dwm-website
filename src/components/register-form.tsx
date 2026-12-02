@@ -44,15 +44,17 @@ export function RegisterForm() {
 
     const supabase = createClient();
 
-    const { error } = await supabase.auth.signUp({
+    // `role` is intentionally NOT sent: authorisation must never come from
+    // user-controlled metadata. The database always creates bidders.
+    const { data, error } = await supabase.auth.signUp({
       email: email.trim().toLowerCase(),
       password,
       options: {
         data: {
           full_name: fullName.trim(),
           phone: phone.trim() || null,
-          role: "bidder",
         },
+        emailRedirectTo: `${window.location.origin}/auth/callback?next=/profile`,
       },
     });
 
@@ -62,11 +64,18 @@ export function RegisterForm() {
       return;
     }
 
-    // Profile is auto-created by the database trigger
+    // Profile is auto-created by the database trigger.
+    if (data.session) {
+      toast.success("Account created!");
+      router.push("/profile");
+      router.refresh();
+      return;
+    }
+
     toast.success(
       "Account created! Please check your email to verify your account before placing bids."
     );
-    router.push("/login");
+    router.push("/login?message=check_email");
   };
 
   return (

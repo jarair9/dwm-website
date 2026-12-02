@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { DeleteLotButton } from "@/components/admin/delete-lot-button";
+import { categoryVertical } from "@/lib/utils";
 
 interface Lot {
   id: string;
@@ -53,7 +54,7 @@ export function AdminLotFilters({
         const lotType = lot.categories?.type;
         if (typeFilter === "none") {
           if (lot.category_id !== null) return false;
-        } else if (lotType !== typeFilter) {
+        } else if (categoryVertical(lotType) !== typeFilter) {
           return false;
         }
       }

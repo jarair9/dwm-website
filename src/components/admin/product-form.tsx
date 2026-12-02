@@ -5,6 +5,9 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { toast } from "sonner";
 import { deleteStorageFiles } from "@/lib/storage";
+import { NumberInput } from "@/components/ui/number-input";
+import { CategorySelect } from "@/components/admin/category-select";
+import { useCategories } from "@/hooks/use-categories";
 import { validateImageFile, validateVideoFile } from "@/lib/utils";
 
 interface ProductFormProps {
@@ -19,7 +22,12 @@ interface ProductFormProps {
     category_id: string | null;
     video_url: string | null;
   };
-  categories: { id: string; name: string; type: string }[];
+  categories: {
+    id: string;
+    name: string;
+    type: string;
+    parent_id: string | null;
+  }[];
 }
 
 export function ProductForm({ product, categories }: ProductFormProps) {
@@ -40,6 +48,10 @@ export function ProductForm({ product, categories }: ProductFormProps) {
   const [videoUrl, setVideoUrl] = useState(product?.video_url || "");
   const [uploadingImage, setUploadingImage] = useState(false);
   const [uploadingVideo, setUploadingVideo] = useState(false);
+
+  // Server-rendered list first, then refreshed on mount / tab focus so newly
+  // created categories and subcategories appear without a reload.
+  const allCategories = useCategories(categories);
 
   const uploadFile = async (file: File, folder: string): Promise<string | null> => {
     const ext = file.name.split(".").pop();
@@ -173,10 +185,6 @@ export function ProductForm({ product, categories }: ProductFormProps) {
     }
   };
 
-  const mineralGemCategories = categories.filter(
-    (c) => c.type === "mineral" || c.type === "gemstone"
-  );
-
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
       <div className="grid gap-6 lg:grid-cols-2">
@@ -273,31 +281,21 @@ export function ProductForm({ product, categories }: ProductFormProps) {
         <div className="space-y-4">
           <div>
             <label className="text-sm font-medium">Price ($)</label>
-            <input
-              type="number"
+            <NumberInput
               value={price}
-              onChange={(e) => setPrice(Number(e.target.value))}
+              onValueChange={setPrice}
               min={1}
               max={10000000}
               className="mt-1 w-full rounded-lg border border-border px-3 py-2 text-sm"
               required
             />
           </div>
-          <div>
-            <label className="text-sm font-medium">Category</label>
-            <select
-              value={categoryId}
-              onChange={(e) => setCategoryId(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-border px-3 py-2 text-sm"
-            >
-              <option value="">Select category</option>
-              {mineralGemCategories.map((cat) => (
-                <option key={cat.id} value={cat.id}>
-                  {cat.name} ({cat.type})
-                </option>
-              ))}
-            </select>
-          </div>
+          <CategorySelect
+            categories={allCategories}
+            value={categoryId}
+            onChange={setCategoryId}
+            label="Category"
+          />
 
           {/* Video */}
           <div>

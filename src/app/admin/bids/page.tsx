@@ -10,18 +10,25 @@ export const metadata: Metadata = {
 export default async function AdminBidsPage() {
   const supabase = await createServerClient();
 
+  // Only auction lots (type "lot") — fixed-price products (type "product")
+  // don't take bids and don't belong in the bids section.
   const { data: lots } = await supabase
     .from("lots")
     .select("id, name, status, current_bid, starting_bid, end_time")
+    .eq("type", "lot")
     .in("status", ["live", "upcoming"])
     .order("created_at", { ascending: false });
 
   const lotIds = lots?.map((l) => l.id) || [];
 
+  // Admin view: include the bidder's contact details via the bids.user_id →
+  // profiles.id relationship (profiles RLS permits admins to read all).
   const { data: bids } = lotIds.length > 0
     ? await supabase
         .from("bids")
-        .select("*, lots(name, slug, status, current_bid, starting_bid)")
+        .select(
+          "*, lots(name, slug, status, current_bid, starting_bid), profiles(full_name, email, phone, whatsapp)"
+        )
         .in("lot_id", lotIds)
         .order("created_at", { ascending: false })
         .limit(100)
@@ -82,10 +89,25 @@ export default async function AdminBidsPage() {
                 </tr>
               </thead>
               <tbody>
-                {bids.map((bid) => (
+                {bids.map((bid) => {
+                  const bidder = bid.profiles as {
+                    full_name: string | null;
+                    email: string | null;
+                    phone: string | null;
+                    whatsapp: string | null;
+                  } | null;
+                  return (
                   <tr key={bid.id} className="border-b border-border/50 last:border-0">
                     <td className="px-4 py-3">
                       <p className="font-medium">{bid.bidder_name}</p>
+                      {bidder?.email && (
+                        <p className="text-xs text-muted-foreground">{bidder.email}</p>
+                      )}
+                      {(bidder?.phone || bidder?.whatsapp) && (
+                        <p className="text-xs text-muted-foreground">
+                          {bidder.whatsapp || bidder.phone}
+                        </p>
+                      )}
                     </td>
                     <td className="px-4 py-3 text-muted-foreground">
                       {(bid.lots as { name: string } | null)?.name || "—"}
@@ -104,7 +126,8 @@ export default async function AdminBidsPage() {
                         : "—"}
                     </td>
                   </tr>
-                ))}
+                  );
+                  })}
               </tbody>
             </table>
           </div>

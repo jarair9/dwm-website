@@ -1,7 +1,11 @@
 import { type NextRequest } from "next/server";
 import { updateSession } from "@/lib/supabase/middleware";
 
-export async function middleware(request: NextRequest) {
+/**
+ * Next.js 16 renamed the `middleware` convention to `proxy`. Session refresh
+ * and the admin role gate run here before any page or route handler executes.
+ */
+export async function proxy(request: NextRequest) {
   return await updateSession(request);
 }
 

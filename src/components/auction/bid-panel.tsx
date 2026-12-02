@@ -5,6 +5,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NumberInput } from "@/components/ui/number-input";
 import { Label } from "@/components/ui/label";
 import { CountdownTimer } from "./countdown-timer";
 import { toast } from "sonner";
@@ -36,7 +37,6 @@ export function BidPanel({ lot }: BidPanelProps) {
 
   // Profile form state
   const [formName, setFormName] = useState("");
-  const [formEmail, setFormEmail] = useState("");
   const [formPhone, setFormPhone] = useState("");
   const [formWhatsapp, setFormWhatsapp] = useState("");
   const [savingProfile, setSavingProfile] = useState(false);
@@ -60,7 +60,6 @@ export function BidPanel({ lot }: BidPanelProps) {
         if (prof) {
           setProfile(prof);
           setFormName(prof.full_name || "");
-          setFormEmail(prof.email || authUser.email || "");
           setFormPhone(prof.phone || "");
         }
       }
@@ -69,7 +68,11 @@ export function BidPanel({ lot }: BidPanelProps) {
     checkUser();
   }, []);
 
-  const isProfileComplete = profile?.full_name && profile?.email && profile?.phone;
+  const accountEmail = profile?.email || user?.email || "";
+
+  const isProfileComplete = Boolean(
+    profile?.full_name && accountEmail && profile?.phone
+  );
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -77,11 +80,13 @@ export function BidPanel({ lot }: BidPanelProps) {
     setSavingProfile(true);
 
     const supabase = createClient();
+    // Do not write `email` here: it is the sign-in address and is kept in sync
+    // with auth.users by a database trigger. Writing it from the client would
+    // let the profile drift from the account that actually owns it.
     const { error } = await supabase
       .from("profiles")
       .update({
         full_name: formName.trim(),
-        email: formEmail.trim().toLowerCase(),
         phone: formPhone.trim() || null,
         whatsapp: formWhatsapp.trim() || null,
       })
@@ -93,7 +98,6 @@ export function BidPanel({ lot }: BidPanelProps) {
       setProfile({
         ...profile,
         full_name: formName.trim(),
-        email: formEmail.trim().toLowerCase(),
         phone: formPhone.trim(),
       });
       toast.success("Profile saved! You can now place bids.");
@@ -163,7 +167,7 @@ export function BidPanel({ lot }: BidPanelProps) {
   };
 
   return (
-    <div className="mt-8 space-y-6">
+    <div className="mt-6 space-y-4">
       {/* Current Bid */}
       <div className="rounded-2xl border border-border/50 p-6">
         <p className="text-sm text-muted-foreground">
@@ -259,13 +263,17 @@ export function BidPanel({ lot }: BidPanelProps) {
                   <Input
                     id="bid-email"
                     type="email"
-                    value={formEmail}
-                    onChange={(e) => setFormEmail(e.target.value)}
+                    value={accountEmail}
                     placeholder="you@example.com"
-                    className="mt-1"
+                    className="mt-1 bg-secondary/40"
                     required
                     maxLength={255}
+                    readOnly
                   />
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Tied to your sign-in account. Change it from your profile
+                    page.
+                  </p>
                 </div>
                 <div>
                   <Label htmlFor="bid-phone" className="text-sm">
@@ -308,7 +316,7 @@ export function BidPanel({ lot }: BidPanelProps) {
             </div>
           ) : (
             <>
-              <div className="mb-4 rounded-lg border border-blue-200 bg-blue-50 p-3">
+              <div className="mb-3 rounded-lg border border-blue-200 bg-blue-50 p-2.5">
                 <p className="text-xs text-blue-700">
                   Bidding as{" "}
                   <span className="font-medium">{profile.full_name}</span> (
@@ -324,18 +332,17 @@ export function BidPanel({ lot }: BidPanelProps) {
                 <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">
                   $
                 </span>
-                <Input
+                <NumberInput
                   id="bid"
-                  type="number"
                   value={bidAmount}
-                  onChange={(e) => setBidAmount(Number(e.target.value))}
+                  onValueChange={setBidAmount}
                   min={minBid}
                   step={lot.bidIncrement}
                   className="pl-7 text-lg font-medium"
                 />
               </div>
 
-              <div className="mt-3 flex gap-2">
+              <div className="mt-2 flex gap-2">
                 {suggestedBids.map((amount) => (
                   <Button
                     key={amount}
@@ -356,12 +363,12 @@ export function BidPanel({ lot }: BidPanelProps) {
               <Button
                 onClick={handlePlaceBid}
                 disabled={isPlacingBid}
-                className="mt-4 w-full rounded-full py-6 text-lg"
+                className="mt-3 w-full rounded-full py-5 text-base"
               >
                 {isPlacingBid ? "Placing Bid..." : "Place Bid"}
               </Button>
 
-              <p className="mt-3 text-center text-xs text-muted-foreground">
+              <p className="mt-2 text-center text-xs text-muted-foreground">
                 By placing a bid you agree to our terms. Ensure your contact
                 details are correct — we will use them to coordinate if you win.
               </p>

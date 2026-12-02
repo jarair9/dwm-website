@@ -6,6 +6,7 @@ import Image from "next/image";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NumberInput } from "@/components/ui/number-input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -392,10 +393,9 @@ export function BannerActions({ banner }: BannerActionsProps) {
               </div>
               <div className="space-y-2">
                 <Label>Sort Order</Label>
-                <Input
-                  type="number"
+                <NumberInput
                   value={sortOrder}
-                  onChange={(e) => setSortOrder(Number(e.target.value))}
+                  onValueChange={setSortOrder}
                   min={0}
                 />
               </div>

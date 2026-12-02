@@ -1,6 +1,21 @@
 -- ============================================
 -- place_bid RPC — Atomic bid placement with anti-sniping
 -- ============================================
+-- ⚠️  LEGACY SCHEMA — DO NOT APPLY TO THE LIVE PROJECT.
+--
+-- This definition targets the original `auctions` / `bids.auction_id` schema
+-- from migration 001 and does NOT match the production schema (`lots`,
+-- `bids.lot_id`) or the signature the app calls:
+--
+--   place_bid(p_lot_id, p_amount, p_user_id, p_bidder_name, p_user_key)
+--
+-- The production function exists only in the live database. Dump it before
+-- rebuilding from scratch:
+--
+--   supabase db dump --file supabase/schema.sql
+--
+-- See supabase/migrations/README.md.
+-- ============================================
 
 create or replace function public.place_bid(
   p_auction_id uuid,

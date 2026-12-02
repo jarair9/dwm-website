@@ -24,7 +24,7 @@ export default async function GemstonesPage({
   const { data: allCategories } = await supabase
     .from("categories")
     .select("*")
-    .eq("type", "gemstone")
+    .in("type", ["gemstone", "gemstones"])
     .order("name");
 
   const categories = allCategories || [];

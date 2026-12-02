@@ -23,7 +23,7 @@ import {
 } from "@/components/ui/select";
 import { toast } from "sonner";
 import { deleteStorageFiles } from "@/lib/storage";
-import { validateImageFile } from "@/lib/utils";
+import { categoryVertical, validateImageFile } from "@/lib/utils";
 
 interface Category {
   id: string;
@@ -208,10 +208,28 @@ export function CategoryActions({
     }
   };
 
-  // Only show parents of the same type, exclude self
-  const filteredParents = parentCategories.filter(
-    (p) => p.id !== category?.id && p.type === type
-  );
+  // Parents must belong to the same vertical as the child. Compare the
+  // normalised value so legacy rows stored as "gemstones"/"minerals" (or with
+  // no type at all, from the original seed) still match the form's
+  // "gemstone"/"mineral".
+  const typeVertical = categoryVertical(type);
+  const filteredParents = parentCategories.filter((p) => {
+    if (p.id === category?.id) return false;
+    const parentVertical = categoryVertical(p.type);
+    // Unknown/legacy types are offered — picking one copies its type below.
+    return !parentVertical || !typeVertical || parentVertical === typeVertical;
+  });
+
+  const handleParentChange = (value: string) => {
+    const next = value === "__none__" ? "" : value;
+    setParentId(next);
+    // A subcategory always inherits its parent's vertical; this also repairs
+    // parents whose type was plural or missing.
+    const parent = parentCategories.find((p) => p.id === next);
+    if (parent?.type) {
+      setType(categoryVertical(parent.type) ?? parent.type);
+    }
+  };
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -226,8 +244,8 @@ export function CategoryActions({
           </span>
         )}
       </DialogTrigger>
-      <DialogContent>
-        <DialogHeader>
+      <DialogContent className="sm:max-w-lg max-h-[85dvh] overflow-y-auto pr-3">
+        <DialogHeader className="sticky -top-4 -mt-4 z-10 bg-popover pt-4">
           <DialogTitle>
             {isEditing ? "Edit Category" : "New Category"}
           </DialogTitle>
@@ -275,31 +293,34 @@ export function CategoryActions({
             </Select>
           </div>
 
-          {/* Parent Category — only same type */}
-          {filteredParents.length > 0 && (
-            <div className="space-y-2">
-              <Label>Parent Category (optional)</Label>
-              <Select
-                value={parentId}
-                onValueChange={(v) => setParentId(v || "")}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="None (top-level)" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="">None (top-level)</SelectItem>
-                  {filteredParents.map((cat) => (
+          {/* Parent Category — a subcategory inherits the parent's type */}
+          <div className="space-y-2">
+            <Label>Parent Category (optional)</Label>
+            <Select
+              value={parentId || "__none__"}
+              onValueChange={(v) => v && handleParentChange(v)}
+            >
+              <SelectTrigger>
+                <SelectValue placeholder="None (top-level)" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="__none__">None (top-level)</SelectItem>
+                {filteredParents.map((cat) => {
+                  const vertical = categoryVertical(cat.type);
+                  return (
                     <SelectItem key={cat.id} value={cat.id}>
                       {cat.name}
+                      {vertical ? ` — ${vertical}` : ""}
                     </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <p className="text-xs text-muted-foreground">
-                Leave empty for top-level category
-              </p>
-            </div>
-          )}
+                  );
+                })}
+              </SelectContent>
+            </Select>
+            <p className="text-xs text-muted-foreground">
+              Leave empty for a top-level category. Selecting a parent makes
+              this a subcategory and copies the parent&apos;s type.
+            </p>
+          </div>
 
           {/* Image Upload */}
           <div className="space-y-2">

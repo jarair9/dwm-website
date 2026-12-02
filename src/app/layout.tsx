@@ -14,6 +14,9 @@ const playfair = Playfair_Display({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_SITE_URL || "https://distinctmineralworld.com"
+  ),
   title: {
     default: "Distinct Mineral World — Rare Gemstone Auctions",
     template: "%s | Distinct Mineral World",
@@ -44,7 +47,7 @@ export const metadata: Metadata = {
       "A curated digital auction house for rare minerals and gemstones.",
     images: [
       {
-        url: "https://distinctmineralworld.com/og-image.png",
+        url: "/logo.png",
         width: 1200,
         height: 630,
         alt: "Distinct Mineral World — Rare Gemstone Auctions",
@@ -56,7 +59,7 @@ export const metadata: Metadata = {
     title: "Distinct Mineral World — Rare Gemstone Auctions",
     description:
       "A curated digital auction house for rare minerals and gemstones.",
-    images: ["https://distinctmineralworld.com/og-image.png"],
+    images: ["/logo.png"],
   },
   robots: {
     index: true,

@@ -10,9 +10,12 @@ export const metadata = {
 export default async function AdminClosedAuctionsPage() {
   const supabase = await createClient();
 
+  // Auction lots only — fixed-price products belong on the Products page,
+  // even when they share the same statuses.
   const { data: lots } = await supabase
     .from("lots")
     .select("*, categories(name)")
+    .eq("type", "lot")
     .in("status", ["closed", "sold", "not_sold", "awaiting_payment"])
     .order("end_time", { ascending: false });
 

@@ -17,7 +17,6 @@ interface NavUserProps {
     email?: string;
     user_metadata?: Record<string, unknown>;
   };
-  light?: boolean;
 }
 
 function getInitials(user: NavUserProps["user"]): string {
@@ -35,7 +34,7 @@ function getInitials(user: NavUserProps["user"]): string {
   return "U";
 }
 
-export function NavUser({ user, light = false }: NavUserProps) {
+export function NavUser({ user }: NavUserProps) {
   const router = useRouter();
   const supabase = createClient();
 

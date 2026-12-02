@@ -13,6 +13,32 @@ const placeBidSchema = z.object({
 });
 
 export async function POST(request: NextRequest) {
+  // Reject cross-site form posts (defense in depth alongside SameSite cookies).
+  if (!isSameOrigin(request)) {
+    return NextResponse.json(
+      { success: false, message: "Invalid request origin" },
+      { status: 403 }
+    );
+  }
+
+  const contentType = request.headers.get("content-type") ?? "";
+  if (!contentType.toLowerCase().includes("application/json")) {
+    return NextResponse.json(
+      { success: false, message: "Expected application/json" },
+      { status: 415 }
+    );
+  }
+
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json(
+      { success: false, message: "Malformed JSON body" },
+      { status: 400 }
+    );
+  }
+
   try {
     const supabase = await createClient();
 
@@ -39,8 +65,6 @@ export async function POST(request: NextRequest) {
         { status: 429 }
       );
     }
-
-    const body = await request.json();
 
     const parsed = placeBidSchema.safeParse(body);
     if (!parsed.success) {
@@ -149,10 +173,26 @@ export async function POST(request: NextRequest) {
       message: "Bid placed successfully",
       current_bid: data.current_bid,
     });
-  } catch {
+  } catch (error) {
+    console.error("place-bid failed:", error);
     return NextResponse.json(
       { success: false, message: "Internal server error" },
       { status: 500 }
     );
+  }
+}
+
+/** Compare the Origin header with the request host (behind proxies). */
+function isSameOrigin(request: NextRequest): boolean {
+  const origin = request.headers.get("origin");
+  if (!origin) return true;
+
+  try {
+    const host =
+      request.headers.get("x-forwarded-host")?.split(",")[0]?.trim() ||
+      request.headers.get("host");
+    return !!host && new URL(origin).host === host;
+  } catch {
+    return false;
   }
 }

@@ -1,5 +1,26 @@
 import type { NextConfig } from "next";
 
+const isDev = process.env.NODE_ENV !== "production";
+
+const contentSecurityPolicy = [
+  "default-src 'self'",
+  // Next.js emits inline bootstrap scripts; `unsafe-eval` is only needed by
+  // the dev toolchain and is deliberately omitted from production builds.
+  `script-src 'self' 'unsafe-inline'${
+    isDev ? " 'unsafe-eval'" : ""
+  } https://js.stripe.com https://maps.googleapis.com`,
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  "img-src 'self' data: blob: https://*.supabase.co https://*.supabase.in https://images.unsplash.com",
+  "font-src 'self' https://fonts.gstatic.com",
+  "connect-src 'self' https://*.supabase.co https://*.supabase.in wss://*.supabase.co",
+  "frame-src 'none'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+  ...(isDev ? [] : ["upgrade-insecure-requests"]),
+].join("; ");
+
 const securityHeaders = [
   {
     key: "X-DNS-Prefetch-Control",
@@ -27,24 +48,22 @@ const securityHeaders = [
   },
   {
     key: "Permissions-Policy",
-    value:
-      "camera=(), microphone=(), geolocation=(), interest-cohort=()",
+    value: "camera=(), microphone=(), geolocation=(), interest-cohort=()",
   },
   {
     key: "Content-Security-Policy",
-    value: [
-      "default-src 'self'",
-      "script-src 'self' 'unsafe-eval' 'unsafe-inline' https://js.stripe.com https://maps.googleapis.com",
-      "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-      "img-src 'self' data: blob: https://*.supabase.co https://*.supabase.in https://images.unsplash.com",
-      "font-src 'self' https://fonts.gstatic.com",
-      "connect-src 'self' https://*.supabase.co https://*.supabase.in wss://*.supabase.co",
-      "frame-src 'none'",
-      "object-src 'none'",
-      "base-uri 'self'",
-      "form-action 'self'",
-      "frame-ancestors 'none'",
-    ].join("; "),
+    value: contentSecurityPolicy,
+  },
+];
+
+const noStoreHeaders = [
+  {
+    key: "Cache-Control",
+    value: "no-store, no-cache, must-revalidate",
+  },
+  {
+    key: "Pragma",
+    value: "no-cache",
   },
 ];
 
@@ -75,29 +94,13 @@ const nextConfig: NextConfig = {
       },
       {
         source: "/api/(.*)",
-        headers: [
-          ...securityHeaders,
-          {
-            key: "Cache-Control",
-            value: "no-store, no-cache, must-revalidate",
-          },
-          {
-            key: "Pragma",
-            value: "no-cache",
-          },
-        ],
+        headers: [...securityHeaders, ...noStoreHeaders],
       },
       {
-        source: "/admin/(.*)",
+        // `:path*` matches `/admin` itself as well as every sub-route.
+        source: "/admin/:path*",
         headers: [
-          {
-            key: "Cache-Control",
-            value: "no-store, no-cache, must-revalidate",
-          },
-          {
-            key: "Pragma",
-            value: "no-cache",
-          },
+          ...noStoreHeaders,
           {
             key: "X-Robots-Tag",
             value: "noindex, nofollow",

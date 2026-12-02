@@ -17,6 +17,31 @@
 -- ============================================
 
 -- ------------------------------------------------------------------
+-- 0. Admin helper (must exist before the policies below)
+-- ------------------------------------------------------------------
+-- The live project already has `is_admin()`, but a fresh rebuild from this
+-- migration set does not. Define it here, idempotently, so this migration is
+-- self-contained. `010_admin_rls_hardening.sql` re-asserts it and fixes the
+-- legacy JWT-claim policies that still reference the old model.
+CREATE OR REPLACE FUNCTION public.is_admin()
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT EXISTS (
+    SELECT 1
+    FROM public.profiles
+    WHERE auth_id = auth.uid()
+      AND role = 'admin'
+  );
+$$;
+
+REVOKE ALL ON FUNCTION public.is_admin() FROM public;
+GRANT EXECUTE ON FUNCTION public.is_admin() TO anon, authenticated, service_role;
+
+-- ------------------------------------------------------------------
 -- 1. Admin-only SELECT on bids
 -- ------------------------------------------------------------------
 -- Add the admin read policy FIRST so there is no window where admins

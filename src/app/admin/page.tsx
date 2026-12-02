@@ -8,8 +8,12 @@ export default async function AdminDashboard() {
 
   const [lotsResult, bidsResult, messagesResult, subscribersResult] =
     await Promise.all([
-      supabase.from("lots").select("id, status, current_bid, starting_bid"),
-      supabase.from("bids").select("id, amount"),
+      supabase
+        .from("lots")
+        .select("id, status, current_bid, starting_bid")
+        .eq("type", "lot"),
+      // Bids only exist on auction lots, but restrict the join anyway
+      supabase.from("bids").select("id, amount, lot_id!inner(type)").eq("lot_id.type", "lot"),
       supabase.from("contact_messages").select("id, resolved"),
       supabase.from("newsletter_subscribers").select("id"),
     ]);
@@ -42,6 +46,7 @@ export default async function AdminDashboard() {
   const { data: recentLots } = await supabase
     .from("lots")
     .select("id, name, slug, status, current_bid, starting_bid, end_time")
+    .eq("type", "lot")
     .order("created_at", { ascending: false })
     .limit(5);
 

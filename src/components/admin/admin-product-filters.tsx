@@ -4,6 +4,7 @@ import { useState, useMemo } from "react";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { DeleteLotButton } from "@/components/admin/delete-lot-button";
+import { categoryVertical } from "@/lib/utils";
 
 interface Lot {
   id: string;
@@ -52,7 +53,7 @@ export function AdminProductFilters({
         const lotType = lot.categories?.type;
         if (typeFilter === "none") {
           if (lot.category_id !== null) return false;
-        } else if (lotType !== typeFilter) {
+        } else if (categoryVertical(lotType) !== typeFilter) {
           return false;
         }
       }
@@ -142,7 +143,9 @@ export function AdminProductFilters({
                   </td>
                   <td className="px-4 py-3">
                     <Badge variant="outline" className="capitalize">
-                      {product.categories?.type || "—"}
+                      {categoryVertical(product.categories?.type) ||
+                        product.categories?.type ||
+                        "—"}
                     </Badge>
                   </td>
                   <td className="px-4 py-3 text-muted-foreground">

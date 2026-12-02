@@ -24,7 +24,7 @@ export default async function MineralsPage({
   const { data: allCategories } = await supabase
     .from("categories")
     .select("*")
-    .eq("type", "mineral")
+    .in("type", ["mineral", "minerals"])
     .order("name");
 
   const categories = allCategories || [];

@@ -9,7 +9,6 @@ export async function FeaturedSpecimens() {
     .from("lots")
     .select("id, slug, name, images, starting_bid, categories(name, slug, type)")
     .eq("type", "product")
-    .in("categories.type", ["mineral", "gemstone"])
     .order("created_at", { ascending: false })
     .limit(4);
 

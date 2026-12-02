@@ -21,31 +21,20 @@ export default async function AuctionsPage({
 
   const supabase = await createClient();
 
-  const query = supabase.from("lots").select("*").eq("type", "lot");
-
-  if (statusFilter === "closed") {
-    query.in("status", ["closed", "sold", "not_sold"]);
-  } else if (statusFilter === "upcoming") {
-    query.eq("status", "upcoming");
-  } else {
-    query.eq("status", "live");
-  }
-
-  // Auto-close expired auctions in one batch call (not per-lot)
+  // Auto-close expired auctions once (batch RPC), then fetch a single time.
   if (statusFilter === "live") {
     await supabase.rpc("close_all_expired_auctions");
   }
 
-  // Re-fetch with updated statuses
-  const reQuery = supabase.from("lots").select("*").eq("type", "lot");
-  if (statusFilter === "closed") {
-    reQuery.in("status", ["closed", "sold", "not_sold"]);
-  } else if (statusFilter === "upcoming") {
-    reQuery.eq("status", "upcoming");
-  } else {
-    reQuery.eq("status", "live");
-  }
-  const { data: lots } = await reQuery.order("end_time", { ascending: true });
+  const base = supabase.from("lots").select("*").eq("type", "lot");
+  const filtered =
+    statusFilter === "closed"
+      ? base.in("status", ["closed", "sold", "not_sold"])
+      : statusFilter === "upcoming"
+        ? base.eq("status", "upcoming")
+        : base.eq("status", "live");
+
+  const { data: lots } = await filtered.order("end_time", { ascending: true });
 
   const auctions =
     (lots || []).map((lot) => ({
