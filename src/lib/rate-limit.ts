@@ -4,19 +4,33 @@ import { Redis } from "@upstash/redis";
 const redisUrl = process.env.UPSTASH_REDIS_REST_URL;
 const redisToken = process.env.UPSTASH_REDIS_REST_TOKEN;
 
-let ratelimit: Ratelimit | null = null;
+let redis: Redis | null = null;
 
 if (redisUrl && redisToken) {
-  const redis = new Redis({
+  redis = new Redis({
     url: redisUrl,
     token: redisToken,
   });
+}
 
-  ratelimit = new Ratelimit({
-    redis,
-    limiter: Ratelimit.slidingWindow(10, "10 s"),
-    analytics: true,
-  });
+// Limiter cache so repeated calls with the same (limit, window) reuse one
+// Ratelimit instance instead of building a new one per request.
+const limiterCache = new Map<string, Ratelimit>();
+
+function getLimiter(limit: number, windowSeconds: number): Ratelimit | null {
+  if (!redis) return null;
+
+  const key = `${limit}:${windowSeconds}`;
+  let limiter = limiterCache.get(key);
+  if (!limiter) {
+    limiter = new Ratelimit({
+      redis,
+      limiter: Ratelimit.slidingWindow(limit, `${windowSeconds} s`),
+      analytics: true,
+    });
+    limiterCache.set(key, limiter);
+  }
+  return limiter;
 }
 
 // In-memory fallback when Redis is unavailable
@@ -62,10 +76,11 @@ export async function checkRateLimit(
   limit = 10,
   windowSeconds = 10
 ): Promise<{ allowed: boolean; remaining: number; reset: number }> {
-  // Try Redis first
-  if (ratelimit) {
+  // Try Redis first — the caller's limit/window are honored here too
+  const limiter = getLimiter(limit, windowSeconds);
+  if (limiter) {
     try {
-      const result = await ratelimit.limit(identifier);
+      const result = await limiter.limit(identifier);
       return {
         allowed: result.success,
         remaining: result.remaining,

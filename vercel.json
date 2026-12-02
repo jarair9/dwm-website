@@ -1,0 +1,8 @@
+{
+  "crons": [
+    {
+      "path": "/api/auctions/close-expired",
+      "schedule": "*/5 * * * *"
+    }
+  ]
+}

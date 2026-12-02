@@ -9,6 +9,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 interface NavUserProps {
   user: {
@@ -17,6 +18,21 @@ interface NavUserProps {
     user_metadata?: Record<string, unknown>;
   };
   light?: boolean;
+}
+
+function getInitials(user: NavUserProps["user"]): string {
+  const fullName = (user.user_metadata?.full_name as string | undefined)?.trim();
+  if (fullName) {
+    const parts = fullName.split(/\s+/).filter(Boolean);
+    if (parts.length >= 2) {
+      return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+    }
+    return fullName.slice(0, 2).toUpperCase();
+  }
+  if (user.email) {
+    return user.email.slice(0, 2).toUpperCase();
+  }
+  return "U";
 }
 
 export function NavUser({ user, light = false }: NavUserProps) {
@@ -29,14 +45,23 @@ export function NavUser({ user, light = false }: NavUserProps) {
     router.refresh();
   };
 
+  const displayName =
+    (user.user_metadata?.full_name as string | undefined)?.trim() ||
+    user.email ||
+    "My Account";
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger className="focus:outline-none">
-        <span className={`text-sm font-medium cursor-pointer ${
-          light ? "text-white" : "text-foreground"
-        }`}>
-          My Account
-        </span>
+        <Avatar className="h-9 w-9 cursor-pointer">
+          <AvatarImage
+            src={(user.user_metadata?.avatar_url as string | undefined) || undefined}
+            alt={displayName}
+          />
+          <AvatarFallback className="bg-foreground text-background text-xs font-semibold">
+            {getInitials(user)}
+          </AvatarFallback>
+        </Avatar>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56">
         <div className="px-2 py-1.5">

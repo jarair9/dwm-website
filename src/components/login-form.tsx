@@ -11,6 +11,18 @@ import { toast } from "sonner";
 const MAX_ATTEMPTS = 5;
 const LOCKOUT_MS = 60_000; // 1 minute
 
+/**
+ * Only allow same-site, path-relative redirects (no "//evil.com",
+ * no protocol-relative or absolute URLs, no backslashes).
+ */
+function safeRedirectPath(raw: string | null): string {
+  if (!raw) return "/";
+  if (!raw.startsWith("/") || raw.startsWith("//") || raw.startsWith("/\\")) {
+    return "/";
+  }
+  return raw;
+}
+
 export function LoginForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -20,7 +32,7 @@ export function LoginForm() {
   const [now, setNow] = useState(0);
   const router = useRouter();
   const searchParams = useSearchParams();
-  const redirect = searchParams.get("redirect") || "/";
+  const redirect = safeRedirectPath(searchParams.get("redirect"));
 
   const isLocked = lockedUntil > 0 && now < lockedUntil;
 

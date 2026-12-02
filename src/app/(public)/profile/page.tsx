@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { Navbar } from "@/components/layout/navbar";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Footer } from "@/components/layout/footer";
 import { toast } from "sonner";
 
@@ -27,11 +28,27 @@ export default function ProfilePage() {
         return;
       }
 
-      const { data: profile } = await supabase
+      let { data: profile } = await supabase
         .from("profiles")
         .select("*")
         .eq("auth_id", user.id)
-        .single();
+        .maybeSingle();
+
+      // Fallback: if the auto-create trigger didn't run, create the profile client-side
+      if (!profile) {
+        const { data: created } = await supabase
+          .from("profiles")
+          .insert({
+            auth_id: user.id,
+            email: user.email || "",
+            full_name: (user.user_metadata?.full_name as string) || "",
+            phone: (user.user_metadata?.phone as string) || null,
+            role: "bidder",
+          })
+          .select("*")
+          .single();
+        profile = created ?? null;
+      }
 
       if (profile) {
         setProfileId(profile.id);
@@ -96,9 +113,23 @@ export default function ProfilePage() {
       <Navbar />
       <main className="flex-1 bg-background">
         <div className="mx-auto max-w-2xl px-6 py-16 pt-24 lg:pt-20">
-          <h1 className="font-serif text-3xl font-bold text-foreground">
-            My Account
-          </h1>
+          <div className="flex items-center gap-4">
+            <Avatar className="h-12 w-12">
+              <AvatarFallback className="bg-foreground text-background text-sm font-semibold">
+                {(fullName || email || "U")
+                  .split(/\s+/)
+                  .filter(Boolean)
+                  .slice(0, 2)
+                  .map((part) => part[0]?.toUpperCase() ?? "")
+                  .join("") || "U"}
+              </AvatarFallback>
+            </Avatar>
+            <div>
+              <h1 className="font-serif text-3xl font-bold text-foreground">
+                {fullName || "My Account"}
+              </h1>
+            </div>
+          </div>
           <p className="mt-1 text-sm text-muted-foreground">
             Manage your account and contact information
           </p>

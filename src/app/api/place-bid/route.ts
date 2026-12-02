@@ -54,10 +54,13 @@ export async function POST(request: NextRequest) {
 
     const { auction_id, amount } = parsed.data;
 
-    // Verify lot exists and is open for bidding
+    // Verify lot exists and is open for bidding.
+    // Fail closed: only explicitly-bidable statuses are accepted, and the
+    // time window is re-checked here so a missed status value or an RPC
+    // without time validation cannot accept early/late bids.
     const { data: lot, error: lotError } = await supabase
       .from("lots")
-      .select("status")
+      .select("status, start_time, end_time")
       .eq("id", auction_id)
       .single();
 
@@ -68,16 +71,32 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    if (lot.status === "closed" || lot.status === "sold" || lot.status === "not_sold" || lot.status === "withdrawn") {
+    const BIDDABLE_STATUSES = new Set(["live", "active"]);
+
+    if (!BIDDABLE_STATUSES.has(lot.status)) {
       return NextResponse.json(
-        { success: false, message: "This auction has ended" },
+        {
+          success: false,
+          message:
+            lot.status === "scheduled" || lot.status === "upcoming"
+              ? "This auction has not started yet"
+              : "This auction is not open for bidding",
+        },
         { status: 400 }
       );
     }
 
-    if (lot.status === "upcoming") {
+    const now = Date.now();
+    if (lot.start_time && now < new Date(lot.start_time).getTime()) {
       return NextResponse.json(
         { success: false, message: "This auction has not started yet" },
+        { status: 400 }
+      );
+    }
+
+    if (lot.end_time && now >= new Date(lot.end_time).getTime()) {
+      return NextResponse.json(
+        { success: false, message: "This auction has ended" },
         { status: 400 }
       );
     }
