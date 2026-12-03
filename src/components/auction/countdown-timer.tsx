@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useSyncExternalStore } from "react";
 import { differenceInSeconds } from "date-fns";
 
 interface CountdownTimerProps {
@@ -16,6 +16,17 @@ export function CountdownTimer({
   variant = "compact",
   size = "sm",
 }: CountdownTimerProps) {
+  // The first render must be deterministic: the server and the client hydrate
+  // at different instants, so a value derived from `new Date()` would differ
+  // by a second and trigger a hydration mismatch. Render a placeholder until
+  // the component has mounted, then switch to the live clock.
+  // `useSyncExternalStore` gives `false` during SSR/hydration and `true` once
+  // the client is live, without a setState-in-effect render cascade.
+  const mounted = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false
+  );
   const [timeLeft, setTimeLeft] = useState(() => {
     const diff = differenceInSeconds(new Date(endTime), new Date());
     return Math.max(0, diff);
@@ -34,6 +45,8 @@ export function CountdownTimer({
   const hadTimeRef = useRef(timeLeft > 0);
 
   useEffect(() => {
+    if (!mounted) return;
+
     const tick = () => {
       const diff = differenceInSeconds(new Date(endTime), new Date());
 
@@ -58,7 +71,16 @@ export function CountdownTimer({
     }, 1000);
 
     return () => clearInterval(timer);
-  }, [endTime]);
+  }, [endTime, mounted]);
+
+  // Stable placeholder for SSR and the first client render.
+  if (!mounted) {
+    return (
+      <span className="font-mono text-xs tabular-nums font-bold text-muted-foreground">
+        --:--:--
+      </span>
+    );
+  }
 
   if (timeLeft <= 0) {
     return <span className="text-xs font-bold text-red-600">ENDED</span>;

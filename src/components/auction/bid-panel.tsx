@@ -319,8 +319,8 @@ export function BidPanel({ lot }: BidPanelProps) {
               <div className="mb-3 rounded-lg border border-blue-200 bg-blue-50 p-2.5">
                 <p className="text-xs text-blue-700">
                   Bidding as{" "}
-                  <span className="font-medium">{profile.full_name}</span> (
-                  {profile.email})
+                  <span className="font-medium">{profile?.full_name}</span> (
+                  {accountEmail})
                 </p>
               </div>
 

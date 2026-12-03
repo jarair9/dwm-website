@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -150,10 +150,11 @@ function NavContent({ onNavigate }: { onNavigate: () => void }) {
         })}
       </nav>
 
-      <div className="border-t border-border p-4">
+      <div className="border-t border-border p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
         <button
+          type="button"
           onClick={handleSignOut}
-          className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+          className="flex w-full touch-manipulation items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
         >
           <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15m3 0l3-3m0 0l-3-3m3 3H9" />
@@ -168,14 +169,39 @@ function NavContent({ onNavigate }: { onNavigate: () => void }) {
 export function AdminSidebar() {
   const [mobileOpen, setMobileOpen] = useState(false);
 
+  const close = () => setMobileOpen(false);
+
+  // While the drawer is open: close on Escape and stop the page behind it
+  // from scrolling.
+  useEffect(() => {
+    if (!mobileOpen) return;
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMobileOpen(false);
+    };
+    document.addEventListener("keydown", onKeyDown);
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [mobileOpen]);
+
   return (
     <>
-      {/* Mobile hamburger button */}
+      {/* Mobile hamburger button — offset below the status bar / notch. */}
       <button
+        type="button"
         onClick={() => setMobileOpen(true)}
-        className="fixed top-4 left-4 z-50 flex h-10 w-10 items-center justify-center rounded-lg bg-white shadow-md border border-border lg:hidden"
+        aria-label="Open admin navigation"
+        aria-expanded={mobileOpen}
+        aria-controls="admin-mobile-nav"
+        className="fixed left-4 top-[calc(env(safe-area-inset-top)+1rem)] z-40 flex h-11 w-11 touch-manipulation items-center justify-center rounded-lg border border-border bg-white shadow-md active:bg-secondary lg:hidden"
       >
-        <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+        <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
           <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
         </svg>
       </button>
@@ -184,28 +210,40 @@ export function AdminSidebar() {
       {mobileOpen && (
         <div
           className="fixed inset-0 z-50 bg-black/50 lg:hidden"
-          onClick={() => setMobileOpen(false)}
+          aria-hidden="true"
+          onClick={close}
         />
       )}
 
       {/* Mobile sidebar */}
       <aside
+        id="admin-mobile-nav"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Admin navigation"
+        aria-hidden={!mobileOpen}
+        inert={!mobileOpen}
         className={cn(
-          "fixed top-0 left-0 z-50 flex h-full w-64 flex-col border-r border-border bg-white transition-transform duration-300 lg:hidden",
+          "fixed inset-y-0 left-0 z-50 flex w-64 max-w-[85vw] flex-col border-r border-border bg-white transition-transform duration-300 lg:hidden",
           mobileOpen ? "translate-x-0" : "-translate-x-full"
         )}
       >
-        <div className="flex h-16 items-center justify-between border-b border-border px-6">
-          <Link href="/admin" className="font-serif text-lg font-bold text-foreground" onClick={() => setMobileOpen(false)}>
+        <div className="flex h-[calc(4rem+env(safe-area-inset-top))] shrink-0 items-center justify-between border-b border-border px-6 pt-[env(safe-area-inset-top)]">
+          <Link href="/admin" className="font-serif text-lg font-bold text-foreground" onClick={close}>
             DMW Admin
           </Link>
-          <button onClick={() => setMobileOpen(false)} className="text-muted-foreground hover:text-foreground">
-            <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+          <button
+            type="button"
+            onClick={close}
+            aria-label="Close navigation menu"
+            className="-mr-2 flex h-11 w-11 touch-manipulation items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground active:bg-secondary"
+          >
+            <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
               <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
             </svg>
           </button>
         </div>
-        <NavContent onNavigate={() => setMobileOpen(false)} />
+        <NavContent onNavigate={close} />
       </aside>
 
       {/* Desktop sidebar */}
@@ -215,7 +253,7 @@ export function AdminSidebar() {
             DMW Admin
           </Link>
         </div>
-        <NavContent onNavigate={() => setMobileOpen(false)} />
+        <NavContent onNavigate={close} />
       </aside>
     </>
   );
