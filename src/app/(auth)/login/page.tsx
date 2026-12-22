@@ -12,9 +12,11 @@ const ERROR_MESSAGES: Record<string, string> = {
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string; message?: string }>;
+  searchParams: Promise<{ error?: string; message?: string; redirect?: string }>;
 }) {
-  const { error, message } = await searchParams;
+  const { error, message, redirect } = await searchParams;
+  const isAdminLogin =
+    redirect === "/admin" || redirect?.startsWith("/admin/") === true;
 
   return (
     <div>
@@ -47,15 +49,17 @@ export default async function LoginPage({
         <LoginForm />
       </Suspense>
 
-      <p className="mt-6 text-center text-sm text-muted-foreground">
-        Don&apos;t have an account?{" "}
-        <Link
-          href="/register"
-          className="font-medium text-foreground underline underline-offset-4 hover:text-muted-foreground"
-        >
-          Create one
-        </Link>
-      </p>
+      {!isAdminLogin && (
+        <p className="mt-6 text-center text-sm text-muted-foreground">
+          Don&apos;t have an account?{" "}
+          <Link
+            href="/register"
+            className="font-medium text-foreground underline underline-offset-4 hover:text-muted-foreground"
+          >
+            Create one
+          </Link>
+        </p>
+      )}
     </div>
   );
 }
