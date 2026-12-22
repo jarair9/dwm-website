@@ -2,7 +2,7 @@
   "crons": [
     {
       "path": "/api/auctions/close-expired",
-      "schedule": "*/5 * * * *"
+      "schedule": "0 0 * * *"
     }
   ]
 }

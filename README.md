@@ -104,8 +104,12 @@ update public.profiles set role = 'admin' where email = 'owner@example.com';
      - `http://localhost:3000/auth/callback` and `/auth/confirm` for local dev.
    - Keep **Confirm email** enabled so unverified accounts cannot bid.
 3. **Apply migrations** `008`, `009`, and `010` to the live database.
-4. **Set `CRON_SECRET`** in Vercel. `vercel.json` runs the auction closer every
-   five minutes; the route fails closed in production without the secret.
+4. **Set `CRON_SECRET`** in Vercel. `vercel.json` runs the auction closer once
+   a day (Vercel Hobby accounts only allow daily cron jobs); the route fails
+   closed in production without the secret. Expired auctions are also closed
+   lazily when auction pages are visited. For prompt closing every few minutes,
+   schedule `close_all_expired_auctions()` with Supabase `pg_cron` or call
+   `/api/auctions/close-expired` from an external scheduler with the secret.
 5. **Build and verify**
 
    ```bash
